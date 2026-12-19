@@ -1,0 +1,122 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# agency-git — the git wrapper agents use for every git mutation.
+# The PATH entry point is `agency` (bin/agency): `agency git <sub>`.
+# Mutations run only through the shapes below; anything else is refused with a
+# message naming the rule (exit 2).
+#
+#   state                  read-only probe: branch/upstream, short status, recent commits
+#   add <args...>          stage paths (passes through to git add)
+#   commit <args...>       git commit, hooks always — refuses --no-verify/-n
+#   push <args...>         git push --no-verify — refuses force/delete/mirror shapes
+#                          (--force-with-lease is the developer's hands)
+#   pr <args...>           gh pr create
+#   branch <name> [base]   create and switch (git switch -c name [base])
+#   switch <branch>        switch to an existing branch (`checkout` is an alias)
+#   rebase <base|--abort>  git rebase — refuses --continue/--skip/-i
+#   stash push -m <label>  labeled stash (transport for branch moves); also
+#                          stash list / stash pop / stash apply
+#
+# Refused: reset, restore, clean, branch -D, stash drop/clear, and every other subcommand.
+
+require 'open3'
+
+def refuse(message)
+  warn "agency git: #{message}"
+  exit 2
+end
+
+def skip_hooks?(args)
+  i = 0
+  while i < args.length
+    a = args[i]
+    break if a == '--'
+    return true if a == '--no-verify' || a.start_with?('--no-verify=')
+    return true if a == '-n'
+
+    if a.start_with?('-') && !a.start_with?('--') && a.length > 1
+      if a == '-m' || a == '-F' || a == '-C' || a == '-c'
+        i += 1
+      elsif a.start_with?('-m') || a.start_with?('-F') || a.start_with?('-C') || a.start_with?('-c')
+        # attached value
+      elsif a[1..].include?('n')
+        return true
+      end
+    end
+    i += 1
+  end
+  false
+end
+
+def force_push?(args)
+  args.each do |a|
+    return true if a == '-f' || a.start_with?('--force')
+    return true if a.start_with?('-') && !a.start_with?('--') && a.length > 1 && a[1..].include?('f')
+    return true if a == '--delete' || a == '-d' || a == '--mirror'
+    return true if a.start_with?('+')
+  end
+  false
+end
+
+def branch_args_bad?(args)
+  args.any? { |a| a.start_with?('-') } || args.length > 2
+end
+
+sub = ARGV.shift
+args = ARGV
+
+case sub
+when 'state'
+  out, err, status = Open3.capture3('git', 'status', '--short', '--branch')
+  unless status.success?
+    warn err.empty? ? 'agency git: not a git repository' : err
+    exit status.exitstatus
+  end
+  puts out
+  log, log_err, log_status = Open3.capture3('git', 'log', '--oneline', '-5')
+  if log_status.success?
+    puts log
+  else
+    warn log_err
+  end
+  exit 0
+when 'add'
+  refuse('add needs paths: agency git add <paths...>') if args.empty?
+  exec('git', 'add', *args)
+when 'commit'
+  refuse('commit hooks never skip — --no-verify/-n refused') if skip_hooks?(args)
+  exec('git', 'commit', *args)
+when 'push'
+  refuse('force/delete/mirror push is the developer\'s hands — --force-with-lease included') if force_push?(args)
+  exec('git', 'push', '--no-verify', *args)
+when 'pr'
+  exec('gh', 'pr', 'create', *args)
+when 'branch'
+  refuse('branch needs a name: agency git branch <name> [base]') if args.empty?
+  refuse('branch -D/-d/rename flags refused — branches are created, never deleted') if branch_args_bad?(args)
+  exec('git', 'switch', '-c', *args)
+when 'switch', 'checkout'
+  refuse("#{sub} needs a branch name: agency git #{sub} <branch>") if args.length != 1 || args[0].start_with?('-')
+  exec('git', 'switch', args[0])
+when 'rebase'
+  refuse('rebase needs a base ref or --abort') if args.empty?
+  refuse('rebase --continue/--skip refused — abort and report conflicts') if args.any? { |a| a == '--continue' || a == '--skip' }
+  refuse('interactive rebase refused') if args.any? { |a| a == '-i' || a == '--interactive' || a == '--edit-todo' }
+  exec('git', 'rebase', *args)
+when 'stash'
+  action = args.first
+  if action.nil? || action == 'push' || action.start_with?('-')
+    rest = action == 'push' ? args[1..] : args
+    refuse('stash push needs a label: agency git stash push -m <label> [-- paths]') unless rest.any? { |a| a == '-m' || a.start_with?('--message') }
+    exec('git', 'stash', 'push', *rest)
+  elsif action == 'list'
+    exec('git', 'stash', 'list', *args[1..])
+  elsif action == 'pop' || action == 'apply'
+    exec('git', 'stash', action, *args[1..])
+  else
+    refuse("stash #{action} refused — allowed: push -m <label>, list, pop, apply (drop/clear are the developer's hands)")
+  end
+else
+  refuse("refused subcommand '#{sub}' — allowed: state, add, commit, push, pr, branch, switch, rebase, stash (reset, restore, clean, branch -D are the developer's hands)")
+end
