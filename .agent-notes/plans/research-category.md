@@ -8,7 +8,7 @@ summary: Implements the Nov 6 taxonomy decision — research agent re-scoped to 
 
 Resolves the window parked in plans/orchestration.md's Phase 4 SUPERSEDED note. The taxonomy decision it implements: category-dirs-by-writer — root notes are duet/harness-written durable notes, `plans/` is planning's intent docs, `research/` is research's understanding docs, and `sessions/`, `personal/`, and `handoff.md` are the ephemeral layer, denied to category agents. Written live by the planning agent mid-session (this write is the fork-2 verification item landing).
 
-State: research agent currently holds `.agent-notes/*` allow (the hole the SUPERSEDED note found — it includes the ephemeral layers). bin/notes scans root notes only — `plans/` is durable but invisible to report/stale/lint.
+State at the time of writing (superseded by this plan): the research agent held `.agent-notes/*` allow (the hole the SUPERSEDED note found — it includes the ephemeral layers) and bin/notes scanned root notes only — `plans/` was durable but invisible to report/stale/lint. Later changes: the research agent was removed 2026-12-18 (planning owns plans/ + research/), and `bin/notes:40` scans `plans research design`.
 
 ## Decisions and why
 
@@ -22,7 +22,7 @@ State: research agent currently holds `.agent-notes/*` allow (the hole the SUPER
 
 ### bin/notes treats category dirs as durable
 
-`root_files` becomes the durable scan: root + `plans/` + `research/`. Concretely: a `CATEGORY_DIRS = %w[plans research]` constant and a `durable_files` helper merging the globs. Ripple per command:
+`root_files` becomes the durable scan: root + `plans/` + `research/`. Concretely: a `CATEGORY_DIRS = %w[plans research]` constant (design/ added later; `bin/notes:40` is now `%w[plans research design]`) and a `durable_files` helper merging the globs. Ripple per command:
 
 - `report` — TOC gains category docs, path shown with directory prefix (`plans/orchestration.md`), still grouped by status, still minimal.
 - `stale` — category docs join the main scan; `personal/` stays separate.
@@ -36,7 +36,7 @@ The agent-notes skill says lint covers root notes only. But the frontmatter cont
 
 ## Phases
 
-1. **Dir + migration** — `mkdir .agent-notes/research`; `git mv` (well: plain mv — zero-commit tree) `.agent-notes/why-agents-edit.md` → `.agent-notes/research/why-agents-edit.md`. No content change; the frontmatter already conforms.
+1. **Dir + migration** — `mkdir .agent-notes/research`; `git mv` (well: plain mv — zero-commit tree) `.agent-notes/why-agents-edit.md` → `.agent-notes/research/why-agents-edit.md` (the file was later deleted — open-items.md:25). No content change; the frontmatter already conforms.
 2. **research.md** — frontmatter allow narrows `.agent-notes/*` → `.agent-notes/research/*`; body rewrite: docs land in `.agent-notes/research/` (durable, frontmatter, promote-don't-park), scratch sentence removed. Same verify-on-first-run comment pattern as the existing carve-out.
 3. **bin/notes** — durable_files helper per the decision above; report, stale, format, lint per fork resolution; usage-text and comment header updates (the "root notes only" lines).
 4. **Doc ripples** — skills/agent-notes SKILL.md: taxonomy paragraph (category dirs by writer, research/ added, "Planning-agent writable; everything else is not" rephrased), lint scope line per fork, tooling lines ("root notes only" → durable layer). The machine-local workflow doc's registry entry: why-agents-edit path update. orchestration.md Phase 4 SUPERSEDED note: marked implemented by this plan. Agency README: only if its .agent-notes/ description names the layout (check at execution).
@@ -45,7 +45,7 @@ The agent-notes skill says lint covers root notes only. But the frontmatter cont
 
 - `opencode debug agents` from a fresh cwd (never a long-running server's cwd — load-time cache): research chain shows `edit *` deny then `.agent-notes/research/*` allow.
 - Live boundary check: research writes to research/ succeed; a deliberate probe at root or plans/ is denied (the deny is the point — prove it).
-- `agency notes report`, `stale`, `lint` from the agency root: research/ and plans/ docs present, why-agents-edit listed under its new path, lint green.
+- `agency notes report`, `stale`, `lint` from the agency root: research/ and plans/ docs present, why-agents-edit listed under its new path (since deleted), lint green.
 - Machine-local workflow doc's registry path updated and grep-clean of the old path.
 
 ## Out of scope

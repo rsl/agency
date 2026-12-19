@@ -16,6 +16,10 @@ OPENCODE_DIR="${HOME}/.config/opencode"
 usage() {
   print "usage: agency <install|status> <harness>"
   print "       agency notes <init|report|stale|lint|format|expire> [args]"
+  print "       agency git <state|add|commit|push|pr|branch|switch|rebase|stash> [args]"
+  print "       agency screenshot <url> [output.png] [WxH]"
+  print "       agency pixels <size|sample|rows|cols|scan|colors|region|diff> [args]"
+  print "       agency values <app> [--get KEY | --fingerprint KEY]"
   print ""
   print "  install  create missing mappings for a harness (idempotent; never clobbers real files)"
   print "  status   report each mapping for a harness: linked, drifted, conflict, or missing"
@@ -101,7 +105,8 @@ harness_opencode() {
 
 # Tools installed onto PATH for every harness, not harness-specific mappings.
 # `$HOME/.local/bin` — the XDG-standard location for user executables — must be
-# on PATH (add it in your shell rc if not).
+# on PATH (add it in your shell rc if not). `agency` is the one PATH entry
+# point; every tool is an `agency <sub>` subcommand.
 tools_links() {
   local mode="$1"
   run_links "$mode" \
@@ -119,6 +124,22 @@ case "$cmd" in
   notes)
     shift
     exec ruby "$REPO/bin/notes" "$@"
+    ;;
+  git)
+    shift
+    exec ruby "$REPO/bin/agency-git" "$@"
+    ;;
+  screenshot)
+    shift
+    exec zsh "$REPO/bin/screenshot" "$@"
+    ;;
+  pixels)
+    shift
+    exec python3 "$REPO/bin/pixels" "$@"
+    ;;
+  values)
+    shift
+    exec zsh "$REPO/bin/values" "$@"
     ;;
   help|-h|--help)
     usage

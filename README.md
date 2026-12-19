@@ -11,7 +11,7 @@ agency is the shareable half of RSL's agent setup: rules, agent definitions, com
 ## Layout
 
 - `AGENTS.md` — shared rules: communication style, context economy, gotchas. Intended to load before a machine-local rules file, which carries the personal details this file must not.
-- `agents/` — agent definitions (mode, permissions, model) such as a pair-programmer and a read-only code reviewer.
+- `agents/` — agent definitions (mode, permissions, model) such as a pair-programmer and a read-only code reviewer. Subagent definitions (`mode: subagent`) carry the `-sub` suffix — `git-sub`, `quality-sub`, `rails-views-sub`, `scout-sub`, `triage-sub`, `yolo-sub`, `notes-audit-sub`; primary agents don't.
 - `commands/` — slash commands, e.g. a drift command that re-reads the agent's definition from disk and re-confirms its rules.
 - `skills/` — skills in the `SKILL.md` convention: `git`, `specs`, `kickoff`, `handoff`, `red`, and others.
 - `skills/personal/` — gitignored. Machine-local skills (home automation, personal task systems, box-specific runbooks) live here in your own checkout; the harness discovers them like any other skill because the directory acts as a grouping level, while git keeps them out of the repo.
@@ -34,7 +34,7 @@ bin/agency status opencode
 
 `agency notes report` gives a TOC over a project's `.agent-notes/` (also: stale, lint, format); `agency notes expire` lists sessions/ docs older than 30 days, and `agency notes expire -- FILE` deletes exactly the named sessions/ files.
 
-The machine-local rules file and `skills/personal/` entries are optional — a fresh clone with neither works; they exist so you can add rules and skills you don't want in the shared tree. Some agents carry deny rules for MCP servers used in the original setup (for example `doop`, `things`); in a setup without those servers the rules are dead entries and nothing depends on them. Keep anything identifying, secret-bearing, or single-machine out of the shared tree.
+The machine-local rules file and `skills/personal/` entries are optional — a fresh clone with neither works; they exist so you can add rules and skills you don't want in the shared tree. Some agents carry deny rules for MCP servers used in the original setup (for example `doop`); in a setup without those servers the rules are dead entries and nothing depends on them. Keep anything identifying, secret-bearing, or single-machine out of the shared tree.
 
 ## License
 

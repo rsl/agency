@@ -1,0 +1,44 @@
+#!/bin/zsh
+# values — read-shaped interface for Heroku config vars.
+# Invoked as `agency values`.
+#
+#   agency values <app>                    names only (never values)
+#   agency values <app> --get KEY          one value on stdout (explicit ask)
+#   agency values <app> --fingerprint KEY  short sha256 of the value, safe to display
+#
+# There is no mode that prints all values. Raw `heroku config -a <app>` prints
+# KEY: value lines, so piping it through `cut -d=` is a no-op and dumps every
+# secret — this script exists so that never happens again.
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+  echo "usage: agency values <app> [--get KEY | --fingerprint KEY]" >&2
+  exit 2
+fi
+
+app=$1
+shift
+
+mode=names
+key=""
+if [[ $# -ge 1 ]]; then
+  case $1 in
+    --get) mode=get; key=$2 ;;
+    --fingerprint) mode=fingerprint; key=$2 ;;
+    *) echo "unknown flag: $1" >&2; exit 2 ;;
+  esac
+fi
+
+case $mode in
+  names)
+    heroku config -a "$app" | grep '^[A-Za-z0-9_]*:' | cut -d: -f1
+    ;;
+  get)
+    [[ -n $key ]] || { echo "--get needs a KEY" >&2; exit 2; }
+    heroku config:get "$key" -a "$app"
+    ;;
+  fingerprint)
+    [[ -n $key ]] || { echo "--fingerprint needs a KEY" >&2; exit 2; }
+    heroku config:get "$key" -a "$app" | shasum -a 256 | cut -c1-12
+    ;;
+esac

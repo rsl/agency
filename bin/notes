@@ -22,9 +22,9 @@
 #                         by construction; nothing is deleted by a flag
 #
 # Scope: the durable layer is root notes plus the category dirs (plans/,
-# research/). handoff-<branch>.md, sessions/, and personal/ are the ephemeral
-# layer — exempt from lint/format; sessions/ decay is `agency notes expire`'s
-# job (listing + named-file deletion).
+# research/). handoffs/, legacy root handoff-*.md, sessions/, and personal/
+# are the ephemeral layer — exempt from lint/format; sessions/ decay is
+# `agency notes expire`'s job (listing + named-file deletion).
 #
 # Requires Ruby 4.0+ (chruby, rbenv, mise, asdf, ...). Older Rubies,
 # including macOS system Ruby 2.6, will not parse this.
@@ -37,7 +37,7 @@ require 'yaml'
 STATUSES = %w[active parked done].freeze
 NOTES_DIR = '.agent-notes'
 HANDOFF_PATTERN = /\Ahandoff(-.+)?\.md\z/
-CATEGORY_DIRS = %w[plans research].freeze
+CATEGORY_DIRS = %w[plans research design].freeze
 FRONTMATTER_PATTERN = /\A---\n(.+?)\n---\n?/m
 LIST_PATTERN = /\A(\s*)([-*+]|\d+[.)])\s+/
 
@@ -371,6 +371,7 @@ GITIGNORE_MARKER = '# agent-notes: ephemeral layer (sessions, handoffs, personal
 GITIGNORE_ENTRIES = [
   "#{NOTES_DIR}/local/",
   "#{NOTES_DIR}/sessions/",
+  "#{NOTES_DIR}/handoffs/",
   "#{NOTES_DIR}/handoff-*.md",
   "#{NOTES_DIR}/personal/",
 ].freeze
@@ -389,7 +390,7 @@ README_TEMPLATE = <<~MD
   Two parameters this project declares (edit to fit):
 
   - Registry: .agent-notes/open-items.md
-  - Notes-tracking policy: root docs tracked; sessions/, handoff-*.md, personal/, and local/ gitignored (see .gitignore)
+  - Notes-tracking policy: root docs tracked; sessions/, handoffs/, personal/, and local/ gitignored (see .gitignore)
 MD
 
 # One-time setup for a repo's .agent-notes/: gitignore the ephemeral
@@ -407,11 +408,13 @@ def init
   FileUtils.mkdir_p(NOTES_DIR)
   wrote_gitignore = ensure_gitignore_entries
   wrote_readme = ensure_readme
+  wrote_design = ensure_design_dir
 
-  puts 'agent-notes init:' unless wrote_gitignore || wrote_readme
+  puts 'agent-notes init:' unless wrote_gitignore || wrote_readme || wrote_design
   puts "  .gitignore entries added" if wrote_gitignore
   puts "  #{NOTES_DIR}/README.md scaffolded" if wrote_readme
-  puts '  already set up' unless wrote_gitignore || wrote_readme
+  puts "  #{NOTES_DIR}/design/ scaffolded" if wrote_design
+  puts '  already set up' unless wrote_gitignore || wrote_readme || wrote_design
 end
 
 def tracked_ephemeral_files
@@ -445,6 +448,29 @@ def ensure_readme
   return false if File.exist?(readme)
 
   File.write(readme, README_TEMPLATE)
+  true
+end
+
+DESIGN_README_TEMPLATE = <<~MD
+  ---
+  title: Design guides
+  status: active
+  summary: Index of this repo's stable design/style guides — the binding specs view-layer work reads before writing.
+  ---
+
+  # Design guides
+
+  Stable, tracked design and style guides. Binding for view-layer work: agents writing views, helpers, JS, or CSS read the relevant guides before writing and flag conflicts with code idioms rather than silently choosing. In-flight design intent lives in design-session briefs (`handoffs/<tool>/<topic>.md`, gitignored); its durable outcomes graduate into guides here.
+
+  - (none yet — one guide per concern, e.g. `ui-style.md`; list each here)
+MD
+
+def ensure_design_dir
+  readme = "#{NOTES_DIR}/design/README.md"
+  return false if File.exist?(readme)
+
+  FileUtils.mkdir_p(File.dirname(readme))
+  File.write(readme, DESIGN_README_TEMPLATE)
   true
 end
 

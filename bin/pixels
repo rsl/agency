@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""pixels — read-only pixel inspection for images. Invoked as `agency pixels`.
+
+Usage:
+  agency pixels size IMG
+  agency pixels sample IMG x,y [x,y ...]
+  agency pixels rows IMG [first-last]
+  agency pixels cols IMG [first-last]
+  agency pixels scan IMG rows|cols PREDICATE
+  agency pixels colors IMG [N]
+  agency pixels region IMG x,y,w,h
+  agency pixels diff IMG_A IMG_B [x,y,w,h]
+
+Predicates (scan):
+  dark[:T]          luminance below T (default 128)
+  light[:T]         luminance above T (default 128)
+  color=R,G,B[:T]   within T (default 16, max per-channel delta) of color
+  neq=X,Y[:T]       differs from the pixel at X,Y by more than T (default 24)
+
+A row/column matches when ANY of its pixels satisfies the predicate
+(border-line finder); `matched` counts matching lines, `first`/`last`
+give the extremes.
+
+Output is plain `key: value` lines. Never writes to the image.
+Coordinates are x,y throughout (PIL order).
+"""
+
+import os
+import sys
+
+try:
+    from PIL import Image
+except ImportError:
+    candidate = os.environ.get("PIXELS_PYTHON")
+    if candidate and os.path.exists(candidate):
+        os.execv(candidate, [candidate, os.path.abspath(__file__)] + sys.argv[1:])
+    sys.stderr.write("pixels: no interpreter with PIL found; set PIXELS_PYTHON\n")
+    sys.exit(2)
+
+
+def die(msg):
+    sys.stderr.write(f"pixels: {msg}\n")
+    sys.exit(2)
+
+
+def lum(px):
+    r, g, b = px[:3]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def load(path):
+    try:
+        return Image.open(path).convert("RGB")
+    except Exception as exc:
+        die(f"cannot open {path}: {exc}")
+
+
+def parse_range(spec, count):
+    if spec is None:
+        return 0, count - 1
+    try:
+        first, last = spec.split("-")
+        first, last = int(first), int(last)
+    except ValueError:
+        die(f"bad range {spec!r}, want first-last")
+    if first > last or first < 0 or last >= count:
+        die(f"range {spec} outside 0-{count - 1}")
+    return first, last
+
+
+def parse_point(spec):
+    try:
+        x, y = (int(v) for v in spec.split(","))
+        return x, y
+    except ValueError:
+        die(f"bad point {spec!r}, want x,y")
+
+
+def parse_predicate(spec, img):
+    seps = [i for i in (spec.find("="), spec.find(":")) if i != -1]
+    sep = min(seps) if seps else -1
+    head = spec if sep == -1 else spec[:sep]
+    tail = spec[sep + 1:] if sep != -1 else None
+    if head in ("dark", "light"):
+        threshold = float(tail) if tail else 128.0
+        return lambda px: lum(px) < threshold if head == "dark" else lum(px) > threshold
+    if head == "color":
+        if tail is None:
+            die("color= needs R,G,B[:T]")
+        vals = tail.split(":")
+        if len(vals) > 2:
+            die(f"bad predicate {spec!r}")
+        target = tuple(int(v) for v in vals[0].split(","))
+        if len(target) != 3:
+            die(f"bad color {vals[0]!r}")
+        tol = float(vals[1]) if len(vals) == 2 else 16.0
+        return lambda px: max(abs(px[i] - target[i]) for i in range(3)) <= tol
+    if head == "neq":
+        if tail is None:
+            die("neq= needs X,Y[:T]")
+        vals = tail.split(":")
+        if len(vals) > 2:
+            die(f"bad predicate {spec!r}")
+        x, y = parse_point(vals[0])
+        tol = float(vals[1]) if len(vals) == 2 else 24.0
+        if not (0 <= x < img.width and 0 <= y < img.height):
+            die(f"neq reference {vals[0]} outside image")
+        ref = img.getpixel((x, y))
+        return lambda px: max(abs(px[i] - ref[i]) for i in range(3)) > tol
+    die(f"unknown predicate {spec!r}")
+
+
+def emit(label, value):
+    print(f"{label}: {value}")
+
+
+def pixels(img):
+    data = img.tobytes()
+    for i in range(0, len(data), 3):
+        yield (data[i], data[i + 1], data[i + 2])
+
+
+def cmd_size(img, _args):
+    emit("size", f"{img.width}x{img.height}")
+
+
+def cmd_sample(img, args):
+    if not args:
+        die("sample needs at least one x,y")
+    for spec in args:
+        x, y = parse_point(spec)
+        if not (0 <= x < img.width and 0 <= y < img.height):
+            die(f"point {spec} outside 0-{img.width - 1},0-{img.height - 1}")
+        emit(spec, ",".join(str(v) for v in img.getpixel((x, y))))
+
+def line_stats(pixels):
+    n = len(pixels)
+    avg = tuple(round(sum(p[i] for p in pixels) / n) for i in range(3))
+    return avg, round(lum(avg))
+
+
+def cmd_rows(img, args):
+    first, last = parse_range(args[0] if args else None, img.height)
+    for y in range(first, last + 1):
+        avg, l = line_stats([img.getpixel((x, y)) for x in range(img.width)])
+        emit(f"row {y}", f"avg {avg[0]},{avg[1]},{avg[2]} lum {l}")
+
+
+def cmd_cols(img, args):
+    first, last = parse_range(args[0] if args else None, img.width)
+    for x in range(first, last + 1):
+        avg, l = line_stats([img.getpixel((x, y)) for y in range(img.height)])
+        emit(f"col {x}", f"avg {avg[0]},{avg[1]},{avg[2]} lum {l}")
+
+
+def cmd_scan(img, args):
+    if len(args) != 2 or args[0] not in ("rows", "cols"):
+        die("scan needs: rows|cols PREDICATE")
+    mode, pred_spec = args
+    pred = parse_predicate(pred_spec, img)
+    horizontal = mode == "rows"
+    line_count = img.height if horizontal else img.width
+    length = img.width if horizontal else img.height
+    first = last = None
+    matched = 0
+    for idx in range(line_count):
+        hit = False
+        for pos in range(length):
+            point = (pos, idx) if horizontal else (idx, pos)
+            if pred(img.getpixel(point)):
+                hit = True
+                break
+        if hit:
+            matched += 1
+            if first is None:
+                first = idx
+            last = idx
+    emit("mode", mode)
+    emit("predicate", pred_spec)
+    emit("first", first if first is not None else "none")
+    emit("last", last if last is not None else "none")
+    emit("matched", matched)
+
+
+def cmd_colors(img, args):
+    top = int(args[0]) if args else 8
+    counts = {}
+    for px in pixels(img):
+        counts[px] = counts.get(px, 0) + 1
+    total = img.width * img.height
+    for color, count in sorted(counts.items(), key=lambda kv: -kv[1])[:top]:
+        pct = 100.0 * count / total
+        emit(",".join(str(v) for v in color), f"{count} ({pct:.2f}%)")
+
+
+def cmd_region(img, args):
+    if len(args) != 1:
+        die("region needs x,y,w,h")
+    try:
+        x, y, w, h = (int(v) for v in args[0].split(","))
+    except ValueError:
+        die(f"bad region {args[0]!r}, want x,y,w,h")
+    if x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > img.width or y + h > img.height:
+        die(f"region {args[0]} outside 0-{img.width},0-{img.height}")
+    pixels_list = list(pixels(img.crop((x, y, x + w, y + h))))
+    n = len(pixels_list)
+    avg = tuple(round(sum(p[i] for p in pixels_list) / n) for i in range(3))
+    buckets = {}
+    for p in pixels_list:
+        key = (p[0] // 16, p[1] // 16, p[2] // 16)
+        buckets[key] = buckets.get(key, 0) + 1
+    dom_key, dom_count = max(buckets.items(), key=lambda kv: kv[1])
+    dominant = tuple(v * 16 + 8 for v in dom_key)
+    emit("avg", ",".join(str(v) for v in avg))
+    emit("dominant", ",".join(str(v) for v in dominant))
+    emit("dominant_share", f"{100.0 * dom_count / n:.1f}%")
+    emit("pixels", n)
+
+
+def cmd_diff(img_a, args):
+    if not args:
+        die("diff needs IMG_B [x,y,w,h]")
+    img_b = load(args[0])
+    if img_b.size != img_a.size:
+        die(f"size mismatch: {img_a.size} vs {img_b.size}")
+    box = (0, 0, img_a.width, img_a.height)
+    if len(args) == 2:
+        try:
+            x, y, w, h = (int(v) for v in args[1].split(","))
+        except ValueError:
+            die(f"bad region {args[1]!r}, want x,y,w,h")
+        box = (x, y, x + w, y + h)
+    elif len(args) > 2:
+        die("diff takes IMG_B and optional x,y,w,h")
+    a_px = list(pixels(img_a.crop(box)))
+    b_px = pixels(img_b.crop(box))
+    n = len(a_px)
+    sums = [0, 0, 0]
+    total = 0
+    max_delta = 0
+    for pa, pb in zip(a_px, b_px):
+        for i in range(3):
+            d = abs(pa[i] - pb[i])
+            sums[i] += d
+            total += d
+            max_delta = max(max_delta, d)
+    emit("pixels", n)
+    emit("mad", f"{total / (3 * n):.2f}")
+    for i, channel in enumerate(("r", "g", "b")):
+        emit(f"mad_{channel}", f"{sums[i] / n:.2f}")
+    emit("max_delta", max_delta)
+
+
+COMMANDS = {
+    "size": cmd_size,
+    "sample": cmd_sample,
+    "rows": cmd_rows,
+    "cols": cmd_cols,
+    "scan": cmd_scan,
+    "colors": cmd_colors,
+    "region": cmd_region,
+    "diff": cmd_diff,
+}
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__.strip(), file=sys.stderr)
+        sys.exit(2)
+    cmd, path, rest = sys.argv[1], sys.argv[2], sys.argv[3:]
+    if cmd not in COMMANDS:
+        die(f"unknown command {cmd!r}")
+    img = load(path)
+    if cmd == "diff":
+        cmd_diff(img, rest)
+    else:
+        COMMANDS[cmd](img, rest)
+
+
+if __name__ == "__main__":
+    main()
