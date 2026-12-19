@@ -1,0 +1,19 @@
+---
+title: Open items — archive
+status: done
+summary: Resolved entries moved out of the live open-items registry (archived 2026-12-19).
+---
+
+# Open items — archive
+
+Resolved registry entries moved here 2026-12-19 so `open-items.md` carries only open items. Text preserved as recorded.
+
+- **pair — middle-ground primary agent landed (Dec 13 2026, branch rsl-dropship):** the daily driver between duet's ask-everything gate and yolo's never-ask run. Tiered gate: small work (a few files, no schema/migrations/deletions/renames/dependencies) states a one-line plan and executes immediately; large work keeps duet's plan gate with question-tool approvals; real forks (deletions, renames, data loss, scope expansion, dependency changes, outside the working tree) always ask, batched; within-the-ask judgment calls (idioms, file organization, internal names) decide-and-report instead of propose-wait. Permissions copy duet's frontmatter — duet's strictness was body-contract, not permissions. Duet was consolidated into pair 2026-12-18. Landed and committed (54b1b3a, Dec 19 2026): `agents/pair.md`, `skills/rails-idioms/`, and the rails-views pointer line; yolo.md's delegation note now reads "Attended agents (pair)".
+
+- **Tightening pass on agency surfaces — COMPLETE (Nov 18 2026, branch rsl-doopy-plus).** All eight agent files and all sixteen skills walked item-by-item with verdicts; live files written once each after their walk settled. Net: yolo.md 348 → 254 lines (quality denies 24 → 9 rules, .env reader wall 26 → 3, contract/mechanics/checkpoints compressions); doop, duet, review, scout, planning, research, things, and the skills tree each took their smaller cuts; agent-notes gained a hard format→lint closing step (the recurring missing-status lint failures). Policy change: yolo commits are allow-with-consent (mechanical `git commit*` deny removed; up-front "commit at the end" fires; git skill's yolo paragraph deleted — line 9's consent clause covers it). New ruling recorded in the tightening skill: `skills/personal/` is exempt from the publication boundary. Residue: drafts in `.agent-notes/drafts/agents-*.md` / `skills-*.md` await deletion (rm denied in-session — developer's hands).
+
+- **Naming pass on bin/ tools — RESOLVED Dec 18 2026:** folded into `agency` subcommands (`agency screenshot`, `agency pixels`, `agency values`, plus `agency git`), one PATH entry point (`tools_links` links `agency` only); `bin/imgprobe`'s hardcoded venv path removed in favor of `PIXELS_PYTHON`; the screenshot skill renamed to `screenshot`; see `plans/agent-tuning.md` section 13.
+
+- **Phase 5 — DONE Nov 6 2026, both sides.** Agency-side: the machine-local workflow-doc restructure (vocabulary rule, lifecycle-first lineup, plan-mode entry, layering rule, overnight history compressed), ripple sweep clean. The other repos' pass landed the same day and is tracked in their own registries — agency carries none of that content and no open items for it. History: `.agent-notes/plans/orchestration.md` Phase 5.
+
+- **Resolved en route (Nov 6 2026):** the global config comment claimed "denies cannot be overridden by allows" while V2 docs say last-match wins and only policies hard-deny after everything — the ambiguity mattered because yolo's broad allow-* would beat end-of-chain denies under last-match. Resolved by moving all catastrophic denies to top-level `policies` (schema-confirmed `tool.use` / `shell:<pattern>` shape) — un-overridable either way. Verified empirically 2026-12-19: yolo-sub (`allow *` frontmatter, no chmod deny) ran `chmod 644 tmp/policy-probe-nonexistent-file` → "Blocked by configuration policy" — a policy deny does block a frontmatter allow. Secret-path (.env) denies stay in the permissions array and are re-stated in yolo.md's frontmatter, so they hold under either semantics.

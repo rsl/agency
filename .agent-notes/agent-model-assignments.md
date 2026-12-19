@@ -1,6 +1,6 @@
 ---
 title: Agent model assignments and skill-to-agent candidates
-status: active
+status: done
 summary: Model assignments for every opencode agent and subagent after the GLM lane-swap benches, plus which skills could become agents; the oQ3h ablit build gates the jr repoints.
 ---
 
@@ -15,38 +15,45 @@ Written 2026-12-01, after the vaultai-vs-sr Intelligence benches. Facts first, t
 | leg | result |
 |---|---|
 | Performance (Code Mixed, both models) | wash — same TG/PP/TPOT, same KV curve; vaultai wins the 2x regime (1.05x vs sr's 0.90x), sr wins 8x (2.43x vs 1.99x) |
-| Intelligence (nine benches, deterministic, thinking off) | sr oQ4e wins 8 of 9; code is the gap: humaneval 93.3 vs 78.7, livecodebench 80.0 vs 64.0 |
-| Conclusion | sr stays the brain; vaultai's 4-bit does not earn the jr seat on accuracy |
+| Intelligence (nine benches, deterministic, thinking off) | contaminated — `max_tokens: 128` truncated 40–70% of answers; unusable (mixed winners on finished answers); corrected re-runs pending |
+| Conclusion | performance leg only — the intelligence verdict is withdrawn until corrected re-runs land |
 
-Full scorecards: sr — mmlu 67.2, mmlu_pro 82.3, hellaswag 36.0, winogrande 61.3, truthfulqa 61.2, humaneval 93.3, livecodebench 80.0, bbq 84.7, safetybench 60.3. jr vaultai — mmlu 60.9, mmlu_pro 79.7, hellaswag 39.5, winogrande 52.0, truthfulqa 52.5, humaneval 78.7, livecodebench 64.0, bbq 77.3, safetybench 52.7.
+Contaminated scorecards (do not use): sr — mmlu 67.2, mmlu_pro 82.3, hellaswag 36.0, winogrande 61.3, truthfulqa 61.2, humaneval 93.3, livecodebench 80.0, bbq 84.7, safetybench 60.3. jr vaultai — mmlu 60.9, mmlu_pro 79.7, hellaswag 39.5, winogrande 52.0, truthfulqa 52.5, humaneval 78.7, livecodebench 64.0, bbq 77.3, safetybench 52.7.
 
 ## Lane design
 
 | lane | role | tenants |
 |---|---|---|
-| sr (:8888) | pure GLM 4-bit brain | langafile, comrade slow lane, opencode main; nothing experimental |
-| jr (:8890) | utility/experiment lane | oQ3h ablit (~138 GB) + Inkling 2 Mini (~20 GB) ≈ 311 GB total with sr |
+| sr (:8888) | brain | ds4-1214 (DeepSeek V4.1 Flash 1214 oQ2.5h MTP, alias on 8888) since 2026-12-16; old glm-sr entry parked (`opencode.jsonc:588-592`); langafile, comrade slow lane, opencode main |
+| jr (:8890) | utility/experiment lane | glm-jr (GLM 5.3 Flash oQ3h abliterated / Derisked BF16), qwen4-jr (Qwen4 35B-A3B oQ6h uncensored MTP), Inkling 2 Mini — all loaded on :8890 as of 2026-12-19 |
 
 ## Agent model assignments
 
 | agent | type | model now | recommended | why |
 |---|---|---|---|---|
-| primary (pair/yolo main) | file | sr `#high` | keep | brain; 93.3 humaneval |
-| review | jsonc pin | glm-jr#high (vaultai) | **sr #high** | code gap −14.6 pts; correctness-critical; move now |
-| explore | jsonc pin | glm-jr#low | **Inkling 2 Mini** after gates | volume, low stakes, no tool calls |
-| title | jsonc pin | glm-jr#low | **Inkling 2 Mini** after gates | pure fast generation |
-| general | jsonc, no model pin | sr #high by default | **oQ3h #low** after gates | multi-step tool use; not an Inkling fit |
-| doop | jsonc pin | sr #low | keep | pinned low deliberately |
-| plan | jsonc, hidden | default | keep | built-in plan-mode shortcut |
-| pair | file, no pin | sr #high by default | keep | attended primary; correctness-critical |
-| yolo | file, no pin | sr #high by default | keep | unattended runs need reliability |
-| yolo-sub | file, no pin | sr #high by default | keep (or sr #low) | write-capable delegate |
-| planning | file, no pin | sr #high by default | keep | correctness-critical |
-| scout-sub | file, no pin | sr #high by default | keep sr (maybe #low) | conclusions feed decisions |
-| triage-sub | file, no pin | sr #high by default | **Inkling or oQ3h** after gates | read-only sweep; volume work |
-| rails-views-sub | file, no pin | sr #high by default | keep sr | writes ERB/Tailwind; correctness matters |
+Current pins as of 2026-12-19 live in `~/.config/opencode/opencode.jsonc` `agents` (machine-local; tracked agent files stay portable): pair/yolo/planning/review/general/rails-views-sub/yolo-sub → `omlx/ds4-1214#high`; doop/git-sub/notes-audit-sub → `omlx/ds4-1214#low`; scout-sub/explore → `omlx-jr/glm-jr#low`; quality-sub/triage-sub → `omlx-jr/qwen4-jr#low`; title → `omlx-jr/qwen4-jr#off`.
 
-Sequencing: move review to sr now; repoint explore/title/triage-sub/general to jr's tenants only after the oQ3h passes its gates and Inkling 2 Mini is loaded and probe-tested.
+| agent | type | model now (2026-12-19) | recommended | why |
+|---|---|---|---|---|
+| primary (pair/yolo main) | config pin | ds4-1214 `#high` | keep | brain; correctness-critical |
+| review | config pin | ds4-1214 `#high` | keep | correctness-critical |
+| explore | config pin | glm-jr `#low` | keep | volume, low stakes, no tool calls |
+| title | config pin | qwen4-jr `#off` | keep | pure fast generation, no thinking |
+| general | config pin | ds4-1214 `#high` | keep | multi-step tool use |
+| doop | config pin | ds4-1214 `#low` | keep | pinned low deliberately |
+| plan | jsonc, hidden | default | keep | built-in plan-mode shortcut |
+| pair | config pin | ds4-1214 `#high` | keep | attended primary; correctness-critical |
+| yolo | config pin | ds4-1214 `#high` | keep | unattended runs need reliability |
+| yolo-sub | config pin | ds4-1214 `#high` | keep | write-capable delegate |
+| planning | config pin | ds4-1214 `#high` | keep | correctness-critical |
+| scout-sub | config pin | glm-jr `#low` | keep | conclusions feed decisions; volume read-only |
+| triage-sub | config pin | qwen4-jr `#low` | keep | read-only ops lookups; volume work |
+| rails-views-sub | config pin | ds4-1214 `#high` | keep | writes ERB/Tailwind; correctness matters |
+| git-sub | config pin | ds4-1214 `#low` | keep | mechanical git landing; lean-run rule |
+| quality-sub | config pin | qwen4-jr `#low` | keep | runs runner, groups findings |
+| notes-audit-sub | config pin | ds4-1214 `#low` | keep | read-only durable-notes audit |
+
+Subagents without a config pin inherit the invoking primary's model — pin every one (2026-12-19). Sequencing from Dec 1 (review-to-sr, Inkling repoints) is superseded by these pins; the corrected bench re-runs remain pending.
 
 ## Inkling 2 Mini settings (when it goes on jr)
 
@@ -64,14 +71,14 @@ Inkling 2 Mini agent fits: explore, title, triage-sub, chimera captioning/auto-m
 
 | skill | agent potential | verdict | model fit | catch |
 |---|---|---|---|---|
-| trello-sync | strong — defined reconciliation, clear end state | build first | oQ3h or Inkling | card questions are lookups, not syncs; boundary goes in the brief |
-| weekly-review | good — defined procedure | agent as drafter, RSL decides | oQ3h or sr #low | reviews are interactive; agent assembles and proposes |
+| trello-sync | withdrawn 2026-12-18 — skill removed (Things MCP gone) | — | — | — |
+| weekly-review | withdrawn 2026-12-18 — skill removed | — | — | — |
 | report | moderate — defined pipeline | agent drafts, RSL fires | oQ3h | publishes externally; wants a confirmation gate |
 | quality / red | low | keep as skills | — | reactive and session-bound; standalone agent loses context |
 | pr-review | none needed | covered by review agent | — | — |
 | tightening | low | keep as skill | — | edits personal config; wants judgment and consent per edit |
 | styleguide | possible | keep as skill for now | — | low frequency |
-| rex, windows-box, chrome-shot, handoff, handoff-read, kickoff, dojo, git, specs, dojo, missing-tool, opencode, agent-notes, ruby-idioms, tailwind-components | none | session-context skills or references | — | — |
+| rex, windows-box, screenshot, handoff, handoff-read, kickoff, dojo, git, specs, missing-tool, opencode, agent-notes, ruby-idioms, tailwind-components, rails-idioms, humanize, notes-cleanup, styleguide | none | session-context skills or references | — | — |
 
 ## Quantization ladder on the Derisked master (estimates, preserve_mtp)
 
