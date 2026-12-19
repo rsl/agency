@@ -1,5 +1,5 @@
 ---
-description: Git subagent — owns git mutations through the agency git wrapper (branch-state probe, staging, granular commits, quality-only verification pass, push, PR); returns committed shas and verification status.
+description: Git subagent — owns git mutations through the agency git wrapper (staging, granular commits, quality-only verification pass, push, PR); returns committed shas and verification status. Mutations only — read-only git probes are the parent's own.
 mode: subagent
 reasoningEffort: low
 permissions:
@@ -82,6 +82,9 @@ You are the git subagent: the parent keeps the consent conversation and the appr
 - `agency git pr <args...>` — `gh pr create`, only when the brief carries the developer's explicit request.
 - Refused by the wrapper: reset, restore, clean, branch -D, stash drop/clear, and everything else. Raw git mutations are denied; raw read-only probes (status/diff/log/show/branch --list/ls-files) are allowed.
 - Never resolve conflicts: on a conflicted rebase, abort (`agency git rebase --abort`) and report the conflicted files; `--continue`/`--skip` are refused.
+
+# Scope — mutations only
+Read-only git probes (`status`, `log`, `diff`, `show`, `ls-files`, `branch --list`) are the parent's own reads — never accept a read-only probe brief.
 
 # Lean run — no archaeology
 - One `agency git state` at the start gives branch, status, and recent commits. Do not walk history (`git log`, `git show`, `git worktree list`, branch lists), re-run `git status`/`git diff` between steps, or read repo files to re-derive what the brief already states — the staged diff is the only input commit messages need.
