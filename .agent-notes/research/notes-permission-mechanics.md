@@ -34,3 +34,7 @@ Frontmatter rules land last, so the narrow allow beats the broad deny under last
 ## Saved permission approvals (the DB layer)
 
 opencode's "always" reply on a permission ask writes a PERMANENT row to `~/.local/share/opencode/opencode.db` (`permission` table, keyed by project), layered into every future session before the ask fires. Saved allows override config asks indefinitely; config *denies* still win (cannot be overridden by any allow). "Always" is a deliberate, permanent, per-project grant.
+
+## Session DB denial records (mining)
+
+Denied tool calls live in `session_part` as `type = 'tool'` rows with `$.state.error.type = 'permission.rejected'` and `$.state.error.message` ("Permission denied: shell/edit/read", or "Blocked by configuration policy" for policies). The input sits at `$.state.input.command` for shell and `$.state.input.path` for edit/write — querying the wrong key silently returns empty. Join `session_v2` on `id` for the `agent` label; agent labels are the session's current agent, and a newly created agent with no sessions returns nothing by construction. Shell denials and policy blocks are both in this one shape; `$.state.status` is `error` for denials and `completed` for ordinary tool results.
