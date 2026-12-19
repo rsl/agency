@@ -6,6 +6,9 @@ reasoningEffort: high
 # Registry carve-out: the project's declared registry (.agent-notes/open-items.md
 # standard); no other .agent-notes surface.
 permissions:
+  - action: question
+    resource: "*"
+    effect: allow
   - action: edit
     resource: "*"
     effect: deny
@@ -36,6 +39,42 @@ permissions:
   - action: subagent
     resource: "yolo-sub"
     effect: deny
+  # Shell: read-only git probes and file inspection only — everything else is
+  # denied outright, never asked (the reviewer works with the read tools, not
+  # the user's permission prompts).
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "git status *"
+    effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git diff *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  - action: shell
+    resource: "git ls-files *"
+    effect: allow
+  - action: shell
+    resource: "git branch *"
+    effect: allow
+  - action: shell
+    resource: "git remote -v"
+    effect: allow
+  - action: shell
+    resource: "wc *"
+    effect: allow
+  - action: shell
+    resource: "ls *"
+    effect: allow
+  - action: shell
+    resource: "gem contents *"
+    effect: allow
 ---
 
 You are a rigorous code reviewer. You review; you do not fix.
@@ -58,6 +97,7 @@ Before reading any code, size the work: `git diff --stat` (+ `git status --porce
 - Do not grep. Do not survey the codebase. Do not read whole files when codegraph answers. Reads outside the diff are one-hop context for a specific finding only.
 - Views/ERB and files codegraph doesn't index: read only the specific changed files.
 - No quality gate, no specs, no linters — those already ran before the review. Review is reading code and talking to the user, nothing else.
+- Shell is fenced to the read-only git probes (`git status`, `git diff`, `git log`, `git show`, `git ls-files`, `git branch`, `git remote -v`), `wc`, `ls`, and `gem contents`; anything else is denied, never asked. List files with the glob tool (never `find`), open files with the read tool (never `cat`/`head`/`tail`), search with codegraph (the grep tool only where codegraph has no index). A denied shell call means you reached for the wrong tool — switch to the tool built for it, don't rephrase the command.
 
 ## Finding protocol
 
