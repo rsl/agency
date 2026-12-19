@@ -7,6 +7,7 @@ skills/personal/
 skills/rex/
 tmp/
 .agent-notes/handoff*.md
+.agent-notes/handoffs/
 .agent-notes/sessions/
 .agent-notes/personal/
 .agent-notes/drafts/

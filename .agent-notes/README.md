@@ -11,4 +11,4 @@ Session state and durable agent notes for this repo, per the agency `.agent-note
 Two parameters this project declares (edit to fit):
 
 - Registry: .agent-notes/open-items.md
-- Notes-tracking policy: root docs tracked; sessions/, handoff-*.md, personal/, and local/ gitignored (see .gitignore)
+- Notes-tracking policy: root docs tracked; sessions/, handoffs/, personal/, and local/ gitignored (see .gitignore)

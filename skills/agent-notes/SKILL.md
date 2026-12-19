@@ -5,7 +5,7 @@ description: Use when creating or editing files in .agent-notes/.
 
 # Agent notes
 
-Every markdown note in the working project's `.agent-notes/` carries YAML frontmatter — except the ephemeral layer: `handoff-*.md` (and legacy `handoff.md`), `sessions/`, and `personal/`. Category dirs (`plans/`, `research/`) are durable and carry frontmatter too.
+Every markdown note in the working project's `.agent-notes/` carries YAML frontmatter — except the ephemeral layer: `handoffs/` (and legacy root `handoff-*.md`/`handoff.md`), `sessions/`, and `personal/`. Category dirs (`plans/`, `research/`, `design/`) are durable and carry frontmatter too.
 
 ## Fields
 
@@ -17,7 +17,7 @@ Every markdown note in the working project's `.agent-notes/` carries YAML frontm
 
 - Point-in-time notes (`sessions/`, `personal/`) are `YYYY-MM-DD-kebab-slug.md`, named for the day they were written.
 - Root notes are living documents and stay undated — strip the date when promoting a note to root.
-- Category dirs are the writer's home, the permission boundary made physical: `plans/` (planning agent's intent docs, topic slugs like `plans/orchestration.md`) and `research/` (research agent's understanding docs). Each category agent writes only its own dir; root notes are duet/harness-written; the ephemeral layer is denied to category agents.
+- Category dirs are the writer's home, the permission boundary made physical: `plans/` (planning agent's intent docs, topic slugs like `plans/orchestration.md`), `research/` (research agent's understanding docs), and `design/` (stable design and style guides — the binding specs view-layer work reads; graduated from design-session briefs or written directly, one guide per concern, indexed in `design/README.md`). Each category agent writes only its own dir; root notes are pair/harness-written; the ephemeral layer is denied to category agents.
 
 ## Sensitivity
 
