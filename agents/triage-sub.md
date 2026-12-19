@@ -1,6 +1,7 @@
 ---
 description: Incident triage — read-only sweep across GitHub, CircleCI, Heroku, and Rollbar; returns one consolidated diagnosis with gaps marked. Never blocks on permissions or questions.
 mode: subagent
+reasoningEffort: low
 # Deny-first: rule 1 denies everything, later rules re-open only the read
 # tier. Global rules land before these; top-level policies still hard-deny
 # after everything.

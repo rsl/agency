@@ -1,6 +1,7 @@
 ---
 description: Notes audit subagent — read-only truth audit of the durable .agent-notes/ layer; returns categorized findings with file:line evidence and a tmp/ report path. Never edits, deletes, or asks.
 mode: subagent
+reasoningEffort: low
 permissions:
   # Deny-first: allow-or-deny by construction, never asks.
   - action: "*"

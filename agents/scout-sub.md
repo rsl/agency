@@ -1,6 +1,7 @@
 ---
 description: Codebase scout — answers research questions (how X works, where Y lives, what Z says) using codegraph first; returns conclusions with file:line refs, never file dumps.
 mode: subagent
+reasoningEffort: low
 permissions:
   # Read-only agent: webfetch un-gated.
   - action: webfetch

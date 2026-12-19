@@ -1,6 +1,7 @@
 ---
 description: Quality subagent — runs the check runner, reads its report, groups findings into a tmp/ report, and returns the report path plus a compact cluster list (file:line, offense, fix shape). Never fixes code; never asks.
 mode: subagent
+reasoningEffort: low
 permissions:
   # Deny-first: allow-or-deny by construction, never asks.
   - action: "*"
